@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout(~{::title}, ~{::main})}">
+<head>
+    <title>Chat Rooms - ZeroChat</title>
+</head>
+<body>
+<main data-current-user="[[${currentUser.username}]]">
+    <div class="row chat-container">
+        <!-- Sidebar -->
+        <div class="col-md-3">
+            <div class="glass-card h-100 p-3">
+                <h5 class="text-white mb-3">
+                    <i class="bi bi-chat-dots"></i> Chat Rooms
+                </h5>
+
+                <!-- Create Room Button -->
+                <button class="btn btn-success btn-sm mb-3 w-100"
+                        data-bs-toggle="modal"
+                        data-bs-target="#createRoomModal"
+                        onclick="console.log('Create room button clicked')">
+                    <i class="bi bi-plus-circle"></i> Create Room
+                </button>
+
+                <!-- Room List -->
+                <div class="list-group list-group-flush" style="max-height: 300px; overflow-y: auto;">
+                    <div th:each="room : ${chatRooms}"
+                         th:data-room-name="${room.name}"
+                         onclick="joinRoom(this.dataset.roomName)"
+                         class="list-group-item list-group-item-action bg-transparent text-white border-secondary cursor-pointer">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-1" th:text="${room.name}">Room Name</h6>
+                                <small th:text="${room.description}">Description</small>
+                            </div>
+                            <span class="badge bg-primary" th:text="${room.members.size()}">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="text-white">
+
+                <h6 class="text-white mb-2">
+                    <i class="bi bi-people"></i> Online Users
+                </h6>
+                <div class="list-group list-group-flush" style="max-height: 200px; overflow-y: auto;">
+                    <div th:each="user : ${onlineUsers}"
+                         class="list-group-item bg-transparent text-white border-0 py-1">
+                        <span class="online-indicator"></span>
+                        <span th:text="${user.username}">Username</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Chat Area -->
+        <div class="col-md-9">
+            <div class="glass-card h-100 p-4">
+                <div class="text-center text-white">
+                    <i class="bi bi-chat-square-dots" style="font-size: 4rem; opacity: 0.5;"></i>
+                    <h3 class="mt-3">Welcome to ZeroChat</h3>
+                    <p class="lead">Select a room from the sidebar to start chatting</p>
+                    <p>All messages are end-to-end encrypted for your privacy</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create Room Modal -->
+    <div class="modal fade" id="createRoomModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content bg-dark text-white">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="bi bi-plus-circle"></i> Create New Room
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="createRoomForm">
+                        <div class="mb-3">
+                            <label for="roomName" class="form-label">Room Name</label>
+                            <input type="text" class="form-control" id="roomName" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="roomDescription" class="form-label">Description</label>
+                            <textarea class="form-control" id="roomDescription" rows="2"></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="createRoom()">Create Room</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Wait for DOM to be fully loaded
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('DOM loaded, Bootstrap available:', typeof bootstrap !== 'undefined');
+
+            // Test if modal can be created
+            const modalElement = document.getElementById('createRoomModal');
+            if (modalElement) {
+                console.log('Modal element found');
+            } else {
+                console.error('Modal element not found');
+            }
+        });
+
+        function joinRoom(roomName) {
+            console.log('Joining room:', roomName);
+            window.location.href = `/room/${roomName}`;
+        }
+
+        function createRoom() {
+            console.log('createRoom function called');
+
+            const roomName = document.getElementById('roomName').value;
+            const roomDescription = document.getElementById('roomDescription').value;
+            const currentUser = /*[[${currentUser.username}]]*/ 'user';
+
+            console.log('Room data:', { roomName, roomDescription, currentUser });
+
+            if (!roomName) {
+                alert('Please enter a room name');
+                return;
+            }
+
+            // Show loading state
+            const createButton = event.target;
+            const originalText = createButton.innerHTML;
+            createButton.innerHTML = 'Creating...';
+            createButton.disabled = true;
+
+            fetch('/api/rooms', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    name: roomName,
+                    description: roomDescription,
+                    createdBy: currentUser
+                })
+            })
+                .then(response => {
+                    console.log('Response status:', response.status);
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('Response data:', data);
+                    if (data.error) {
+                        alert(data.error);
+                    } else {
+                        // Close modal and reload page
+                        const modal = bootstrap.Modal.getInstance(document.getElementById('createRoomModal'));
+                        if (modal) {
+                            modal.hide();
+                        }
+                        location.reload();
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Failed to create room: ' + error.message);
+                })
+                .finally(() => {
+                    // Restore button state
+                    createButton.innerHTML = originalText;
+                    createButton.disabled = false;
+                });
+        }
+    </script>
+</main>
+</body>
+</html>

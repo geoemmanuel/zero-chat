@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout(~{::title}, ~{::div})}">
+<head>
+    <title>Login - ZeroChat</title>
+</head>
+<body>
+<div class="row justify-content-center align-items-center" style="min-height: 70vh;">
+    <div class="col-md-6 col-lg-4">
+        <div class="glass-card p-5">
+            <h2 class="text-center text-white mb-4">
+                <i class="bi bi-person-circle"></i> Join ZeroChat
+            </h2>
+
+            <div th:if="${error}" class="alert alert-danger" role="alert">
+                <i class="bi bi-exclamation-triangle"></i> <span th:text="${error}"></span>
+            </div>
+
+            <form th:action="@{/login}" method="post">
+                <div class="mb-3">
+                    <label for="username" class="form-label text-white">Username</label>
+                    <input type="text" class="form-control form-control-lg"
+                           id="username" name="username" required
+                           placeholder="Enter your username">
+                </div>
+
+                <div class="d-grid">
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        <i class="bi bi-box-arrow-in-right"></i> Login / Register
+                    </button>
+                </div>
+            </form>
+
+            <div class="text-center mt-3">
+                <small class="text-light">
+                    New users are automatically registered with encrypted keys
+                </small>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>
